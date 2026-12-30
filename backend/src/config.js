@@ -1,4 +1,8 @@
 import 'dotenv/config'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const backendDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 function requiredSetting(name, minimumLength = 1) {
   const value = process.env[name]?.trim()
@@ -26,6 +30,7 @@ export const config = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '8h',
   viewHashSalt: requiredSetting('VIEW_HASH_SALT', 32),
   redisUrl: process.env.REDIS_URL || '',
+  uploadDir: path.resolve(backendDirectory, process.env.UPLOAD_DIR || 'uploads'),
   adminEmail: requiredSetting('ADMIN_EMAIL'),
   adminPassword: requiredSetting('ADMIN_PASSWORD', 16),
   db: {

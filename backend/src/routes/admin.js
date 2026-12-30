@@ -1,9 +1,15 @@
 import { Router } from 'express'
+import { randomUUID } from 'node:crypto'
+import { writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import multer from 'multer'
 import { pool } from '../db.js'
 import { requireAuth } from '../auth.js'
+import { config } from '../config.js'
 import { deleteCache } from '../cache.js'
 import { renderMarkdown } from '../markdown.js'
 import { slugify, parsePagination } from '../utils.js'
+import { getImageExtension, isValidImageBuffer } from '../image-upload.js'
 
 const router = Router()
 router.use(requireAuth)
@@ -16,6 +22,46 @@ function positiveInteger(value) {
   const number = Number(value)
   return Number.isInteger(number) && number > 0 ? number : null
 }
+
+const imageUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  fileFilter: (_req, file, callback) => {
+    if (!getImageExtension(file.mimetype)) {
+      const error = new Error('Formato inválido. Envia uma imagem JPG, PNG, GIF ou WebP.')
+      error.status = 415
+      return callback(error)
+    }
+    return callback(null, true)
+  },
+})
+
+function parseImageUpload(req, res, next) {
+  imageUpload.single('image')(req, res, (error) => {
+    if (!error) return next()
+    if (error instanceof multer.MulterError) {
+      error.status = error.code === 'LIMIT_FILE_SIZE' ? 413 : 400
+    } else if (!error.status) {
+      error.status = 400
+    }
+    return next(error)
+  })
+}
+
+router.post('/uploads', parseImageUpload, async (req, res, next) => {
+  if (!req.file) return res.status(400).json({ error: 'Seleciona uma imagem para enviar.' })
+  if (!isValidImageBuffer(req.file.mimetype, req.file.buffer)) {
+    return res.status(415).json({ error: 'O ficheiro enviado não corresponde a uma imagem válida.' })
+  }
+
+  const filename = `${randomUUID()}${getImageExtension(req.file.mimetype)}`
+  try {
+    await writeFile(path.join(config.uploadDir, filename), req.file.buffer, { flag: 'wx' })
+    return res.status(201).json({ path: `/uploads/${filename}` })
+  } catch (error) {
+    return next(error)
+  }
+})
 
 async function replaceRelations(table, relationColumn, entityId, relationIds, relationTable) {
   await pool.query(`DELETE FROM ${table} WHERE ${relationColumn} = :entityId`, { entityId })

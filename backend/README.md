@@ -20,6 +20,14 @@ Com Docker:
 docker compose up --build
 ```
 
+## Imagens de capa
+
+O painel aceita URLs ou uploads JPG, PNG, GIF e WebP até 5 MB. Localmente, os
+ficheiros são guardados em `backend/uploads` por padrão. Em produção no Render,
+anexa um Persistent Disk montado em `/var/data` ao serviço da API e define
+`UPLOAD_DIR=/var/data/uploads`; sem disco persistente, os ficheiros podem ser
+perdidos quando o serviço é recriado.
+
 ## API pública
 
 - `GET /api/v1/projects`
@@ -32,6 +40,7 @@ docker compose up --build
 - `GET /api/v1/tags`
 - `POST /api/v1/pages/:slug/views`
 - `GET /api/v1/health`
+- `GET /api/v1/uploads/:filename`
 
 ## Administração
 

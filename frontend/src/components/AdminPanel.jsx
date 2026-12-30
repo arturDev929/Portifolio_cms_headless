@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ArrowLeft, BookOpen, BriefcaseBusiness, Check, ChevronRight, CircleUserRound,
-  FileText, FolderKanban, LayoutDashboard, LockKeyhole, LogOut, Plus, RefreshCw,
+  FileText, FolderKanban, LayoutDashboard, LockKeyhole, LogOut, Plus, RefreshCw, Upload,
   Search, Settings, ShieldCheck, Tag, Trash2, X,
 } from 'lucide-react'
 import { API_URL } from '../services/api.js'
@@ -41,7 +41,7 @@ const fields = {
     { name: 'slug', label: 'Slug', hint: 'Gerado automaticamente se ficar vazio.' },
     { name: 'summary', label: 'Resumo', type: 'textarea', rows: 3 },
     { name: 'description', label: 'Descrição', type: 'textarea', rows: 5 },
-    { name: 'coverImage', label: 'URL da imagem de capa', type: 'url' },
+    { name: 'coverImage', label: 'Imagem de capa', type: 'image' },
     { name: 'demoUrl', label: 'URL da demonstração', type: 'url' },
     { name: 'repositoryUrl', label: 'URL do repositório', type: 'url' },
     { name: 'categoryId', label: 'Categoria', type: 'category' },
@@ -54,7 +54,7 @@ const fields = {
     { name: 'slug', label: 'Slug', hint: 'Gerado automaticamente se ficar vazio.' },
     { name: 'excerpt', label: 'Resumo', type: 'textarea', rows: 3 },
     { name: 'markdownContent', label: 'Conteúdo Markdown', type: 'textarea', rows: 10 },
-    { name: 'coverImage', label: 'URL da imagem de capa', type: 'url' },
+    { name: 'coverImage', label: 'Imagem de capa', type: 'image' },
     { name: 'categoryId', label: 'Categoria', type: 'category' },
     { name: 'tagIds', label: 'Tags', type: 'tags' },
     { name: 'status', label: 'Estado', type: 'status' },
@@ -134,6 +134,7 @@ function AdminPanel({ onBack }) {
   const [editingId, setEditingId] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [uploadingImage, setUploadingImage] = useState(false)
   const [query, setQuery] = useState('')
   const [toast, setToast] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
@@ -292,6 +293,42 @@ function AdminPanel({ onBack }) {
     setForm((current) => ({ ...current, [name]: nextValue }))
   }
 
+  async function handleImageUpload(event) {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    input.value = ''
+    if (!file) return
+
+    if (file.size > 5 * 1024 * 1024) {
+      notify('A imagem não pode ultrapassar 5 MB.', 'error')
+      return
+    }
+
+    setUploadingImage(true)
+    setToast(null)
+    try {
+      const upload = new FormData()
+      upload.append('image', file)
+      const response = await fetch(`${API_URL}/admin/uploads`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: upload,
+      })
+      const body = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        if (response.status === 401) logout()
+        throw new Error(body.error || `Falha ao enviar imagem (${response.status}).`)
+      }
+
+      setForm((current) => ({ ...current, coverImage: `${API_URL}${body.path}` }))
+      notify('Imagem enviada. Guarda o registo para aplicar.')
+    } catch (error) {
+      notify(error.message || 'Não foi possível enviar a imagem.', 'error')
+    } finally {
+      setUploadingImage(false)
+    }
+  }
+
   async function refreshItems() {
     const result = await adminRequest(token, `/admin/${activeTab}?limit=100`)
     setItems(result.data || [])
@@ -303,6 +340,7 @@ function AdminPanel({ onBack }) {
 
   async function handleSave(event) {
     event.preventDefault()
+    if (uploadingImage) return
     setToast(null)
     try {
       const payload = { ...form }
@@ -382,7 +420,32 @@ function AdminPanel({ onBack }) {
     }
 
     let input
-    if (field.type === 'textarea') {
+    if (field.type === 'image') {
+      input = (
+        <div className="cms-image-field">
+          <input
+            name={field.name}
+            type="url"
+            value={value}
+            onChange={updateField}
+            placeholder="https://... ou envia uma imagem"
+          />
+          <div className="cms-image-upload-control">
+            <Upload size={15} />
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/gif,image/webp"
+              onChange={handleImageUpload}
+              disabled={uploadingImage}
+              aria-label="Selecionar uma imagem do computador"
+            />
+          </div>
+          <small>JPG, PNG, GIF ou WebP. Máximo 5 MB.</small>
+          {uploadingImage && <span className="cms-image-upload-status">A enviar imagem…</span>}
+          {value && <img className="cms-image-preview" src={value} alt="Pré-visualização da imagem de capa" />}
+        </div>
+      )
+    } else if (field.type === 'textarea') {
       input = <textarea name={field.name} rows={field.rows || 4} value={value} onChange={updateField} required={field.required} />
     } else if (field.type === 'status') {
       input = (
@@ -621,12 +684,12 @@ function AdminPanel({ onBack }) {
                 <form className="cms-card cms-editor" onSubmit={handleSave}>
                   <div className="cms-card-heading">
                     <div><span className="cms-section-icon"><Plus size={19} /></span><div><h3>{editingId ? 'Editar registo' : 'Novo registo'}</h3><p>Preenche os campos e guarda as alterações.</p></div></div>
-                    <button type="button" className="cms-icon-button" aria-label="Fechar formulário" onClick={() => setShowForm(false)}><X size={17} /></button>
+                    <button type="button" className="cms-icon-button" aria-label="Fechar formulário" onClick={() => setShowForm(false)} disabled={uploadingImage}><X size={17} /></button>
                   </div>
                   <div className="cms-field-grid">{fields[activeTab].map(renderField)}</div>
                   <div className="cms-form-actions">
-                    <button type="button" className="cms-secondary-button" onClick={() => setShowForm(false)}>Cancelar</button>
-                    <button type="submit" className="cms-primary-button"><Check size={16} /> {editingId ? 'Guardar alterações' : 'Criar registo'}</button>
+                    <button type="button" className="cms-secondary-button" onClick={() => setShowForm(false)} disabled={uploadingImage}>Cancelar</button>
+                    <button type="submit" className="cms-primary-button" disabled={uploadingImage}><Check size={16} /> {uploadingImage ? 'A enviar imagem…' : editingId ? 'Guardar alterações' : 'Criar registo'}</button>
                   </div>
                 </form>
               )}

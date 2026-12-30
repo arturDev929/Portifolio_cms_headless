@@ -2102,8 +2102,50 @@
 }
 
 .cms-field:has(textarea),
-.cms-field:has(select[multiple]) {
+.cms-field:has(select[multiple]),
+.cms-field:has(.cms-image-field) {
   grid-column: 1 / -1;
+}
+
+.cms-image-field {
+  display: grid;
+  gap: 8px;
+}
+
+.cms-image-upload-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-soft);
+}
+
+.cms-field .cms-image-upload-control input[type="file"] {
+  min-height: 36px;
+  padding: 6px;
+}
+
+.cms-image-upload-control input[type="file"]::file-selector-button {
+  margin-right: 9px;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--surface-soft);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+}
+
+.cms-image-preview {
+  width: min(100%, 260px);
+  max-height: 160px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.cms-image-upload-status {
+  color: var(--accent-strong);
+  font-size: 10px;
 }
 
 .cms-check-field {

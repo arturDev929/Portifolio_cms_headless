@@ -32,12 +32,14 @@ services:
       DB_USER: ${DB_USER:?Set DB_USER in the root .env file}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env file}
       DB_NAME: ${DB_NAME:?Set DB_NAME in the root .env file}
+      UPLOAD_DIR: /app/uploads
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the root .env file}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
       ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL in the root .env file}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in the root .env file}
       REDIS_URL: redis://redis:6379
       VIEW_HASH_SALT: ${VIEW_HASH_SALT:?Set VIEW_HASH_SALT in the root .env file}
+      - uploads_data:/app/uploads
     ports:
       - "127.0.0.1:4000:4000"
     command: sh -c "npm run migrate && npm run seed && npm start"
@@ -48,3 +50,4 @@ services:
 volumes:
   mysql_data:
   redis_data:
+  uploads_data:
