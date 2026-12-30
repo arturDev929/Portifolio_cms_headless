@@ -39,6 +39,7 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in the root .env file}
       REDIS_URL: redis://redis:6379
       VIEW_HASH_SALT: ${VIEW_HASH_SALT:?Set VIEW_HASH_SALT in the root .env file}
+    volumes:
       - uploads_data:/app/uploads
     ports:
       - "127.0.0.1:4000:4000"
