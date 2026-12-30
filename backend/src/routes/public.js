@@ -4,8 +4,30 @@ import { pool } from '../db.js'
 import { config } from '../config.js'
 import { getCache, setCache } from '../cache.js'
 import { parsePagination } from '../utils.js'
+import { getStoredUpload, getUploadProxyPath } from '../object-storage.js'
 
 const router = Router()
+
+router.get('/uploads/:folder/:filename', async (req, res, next) => {
+  const { folder, filename } = req.params
+  if (folder !== config.objectStorage.folder || filename !== filename.split(/[\\/]/).pop()) {
+    return res.status(404).json({ error: 'Imagem não encontrada.' })
+  }
+
+  try {
+    const object = await getStoredUpload(`${folder}/${filename}`)
+    if (!object?.Body) return res.status(404).json({ error: 'Imagem não encontrada.' })
+    const body = await object.Body.transformToByteArray()
+    res.set('Content-Type', object.ContentType || 'application/octet-stream')
+    res.set('Cache-Control', 'public, max-age=31536000, immutable')
+    return res.send(Buffer.from(body))
+  } catch (error) {
+    if (error.name === 'NoSuchKey' || error.$metadata?.httpStatusCode === 404) {
+      return res.status(404).json({ error: 'Imagem não encontrada.' })
+    }
+    return next(error)
+  }
+})
 
 async function listWithCount(table, where, params, query, cacheKey) {
   const cached = await getCache(cacheKey)
@@ -38,7 +60,12 @@ router.get('/projects', async (req, res, next) => {
       `public:projects:${JSON.stringify(req.query)}`,
     )
 
-    for (const project of result.data) {
+    const data = result.data.map((project) => ({
+      ...project,
+      cover_image: getUploadProxyPath(project.cover_image) || project.cover_image,
+    }))
+
+    for (const project of data) {
       const [tags] = await pool.query(
         `SELECT t.id, t.name, t.slug
          FROM tags t JOIN project_tags pt ON pt.tag_id = t.id
@@ -47,7 +74,7 @@ router.get('/projects', async (req, res, next) => {
       )
       project.tags = tags
     }
-    res.json(result)
+    res.json({ ...result, data })
   } catch (error) {
     next(error)
   }
@@ -62,6 +89,7 @@ router.get('/projects/:slug', async (req, res, next) => {
       { slug: req.params.slug },
     )
     if (!rows.length) return res.status(404).json({ error: 'Projeto não encontrado.' })
+    rows[0].cover_image = getUploadProxyPath(rows[0].cover_image) || rows[0].cover_image
 
     const [tags] = await pool.query(
       `SELECT t.id, t.name, t.slug
@@ -100,6 +128,7 @@ router.get('/articles/:slug', async (req, res, next) => {
       { slug: req.params.slug },
     )
     if (!rows.length) return res.status(404).json({ error: 'Artigo não encontrado.' })
+    rows[0].cover_image = getUploadProxyPath(rows[0].cover_image) || rows[0].cover_image
     const [tags] = await pool.query(
       `SELECT t.id, t.name, t.slug
        FROM tags t JOIN article_tags at ON at.tag_id = t.id

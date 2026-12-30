@@ -10,6 +10,7 @@ import { deleteCache } from '../cache.js'
 import { renderMarkdown } from '../markdown.js'
 import { slugify, parsePagination } from '../utils.js'
 import { getImageExtension, isValidImageBuffer } from '../image-upload.js'
+import { storeUpload } from '../object-storage.js'
 
 const router = Router()
 router.use(requireAuth)
@@ -56,6 +57,10 @@ router.post('/uploads', parseImageUpload, async (req, res, next) => {
 
   const filename = `${randomUUID()}${getImageExtension(req.file.mimetype)}`
   try {
+    const objectUrl = await storeUpload(filename, req.file.buffer, req.file.mimetype)
+    if (objectUrl) {
+      return res.status(201).json({ path: objectUrl })
+    }
     await writeFile(path.join(config.uploadDir, filename), req.file.buffer, { flag: 'wx' })
     return res.status(201).json({ path: `/uploads/${filename}` })
   } catch (error) {

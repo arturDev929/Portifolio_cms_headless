@@ -1,4 +1,5 @@
 import { ArrowUpRight, CodeXml } from 'lucide-react'
+import { API_URL } from '../services/api.js'
 
 function ProjectVisual({ type, title, category, coverImage, index }) {
   const initials = title
@@ -50,6 +51,9 @@ function ProjectCard({ project, language, t, index }) {
   const demoUrl = project.demoUrl || project.demo_url
   const codeUrl = project.codeUrl || project.repository_url
   const coverImage = project.coverImage || project.cover_image
+  const coverImageUrl = coverImage?.startsWith('/uploads/')
+    ? `${API_URL}${coverImage}`
+    : coverImage
   const visual = project.visual || (
     project.slug?.includes('assiduidade') || project.slug?.includes('attendance') ? 'attendance'
       : project.slug?.includes('bilhete') || project.slug?.includes('tickets') || project.slug?.includes('cinema') ? 'tickets'
@@ -61,7 +65,7 @@ function ProjectCard({ project, language, t, index }) {
         type={visual}
         title={title}
         category={category}
-        coverImage={coverImage}
+        coverImage={coverImageUrl}
         index={index}
       />
       <div className="project-details">

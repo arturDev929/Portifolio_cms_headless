@@ -23,10 +23,13 @@ docker compose up --build
 ## Imagens de capa
 
 O painel aceita URLs ou uploads JPG, PNG, GIF e WebP até 5 MB. Localmente, os
-ficheiros são guardados em `backend/uploads` por padrão. Em produção no Render,
-anexa um Persistent Disk montado em `/var/data` ao serviço da API e define
-`UPLOAD_DIR=/var/data/uploads`; sem disco persistente, os ficheiros podem ser
-perdidos quando o serviço é recriado.
+ficheiros são guardados em `backend/uploads` por padrão. Para guardar as imagens
+no Tigris, configura `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`,
+`AWS_ENDPOINT_URL_S3`, `AWS_REGION` e `BUCKET_NAME`. Opcionalmente, define
+`OBJECT_STORAGE_PUBLIC_URL` para reconhecer URLs existentes num domínio público
+próprio. As imagens são servidas pela API usando as credenciais S3, portanto o
+bucket pode permanecer privado. Por padrão, os ficheiros são enviados para a
+pasta `arturportifolio/`.
 
 ## API pública
 

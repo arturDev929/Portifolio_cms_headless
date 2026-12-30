@@ -33,6 +33,15 @@ export const config = {
   uploadDir: path.resolve(backendDirectory, process.env.UPLOAD_DIR || 'uploads'),
   adminEmail: requiredSetting('ADMIN_EMAIL'),
   adminPassword: requiredSetting('ADMIN_PASSWORD', 16),
+  objectStorage: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID?.trim() || '',
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY?.trim() || '',
+    endpoint: process.env.AWS_ENDPOINT_URL_S3?.trim() || '',
+    region: process.env.AWS_REGION?.trim() || 'auto',
+    bucket: process.env.BUCKET_NAME?.trim() || '',
+    publicUrl: process.env.OBJECT_STORAGE_PUBLIC_URL?.trim() || '',
+    folder: process.env.OBJECT_STORAGE_FOLDER?.trim().replace(/^\/+|\/+$/g, '') || 'arturportifolio',
+  },
   db: {
     host: process.env.DB_HOST || '127.0.0.1',
     port: Number(process.env.DB_PORT || 3306),

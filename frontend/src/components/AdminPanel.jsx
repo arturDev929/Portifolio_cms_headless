@@ -320,7 +320,10 @@ function AdminPanel({ onBack }) {
         throw new Error(body.error || `Falha ao enviar imagem (${response.status}).`)
       }
 
-      setForm((current) => ({ ...current, coverImage: `${API_URL}${body.path}` }))
+      setForm((current) => ({
+        ...current,
+        coverImage: /^https?:\/\//i.test(body.path) ? body.path : `${API_URL}${body.path}`,
+      }))
       notify('Imagem enviada. Guarda o registo para aplicar.')
     } catch (error) {
       notify(error.message || 'Não foi possível enviar a imagem.', 'error')
