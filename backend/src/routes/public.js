@@ -1,0 +1,190 @@
+import crypto from 'node:crypto'
+import { Router } from 'express'
+import { pool } from '../db.js'
+import { config } from '../config.js'
+import { getCache, setCache } from '../cache.js'
+import { parsePagination } from '../utils.js'
+
+const router = Router()
+
+async function listWithCount(table, where, params, query, cacheKey) {
+  const cached = await getCache(cacheKey)
+  if (cached) return cached
+
+  const { limit, page, offset } = parsePagination(query)
+  const [countRows] = await pool.query(
+    `SELECT COUNT(*) AS total FROM ${table} ${where}`,
+    params,
+  )
+  const [rows] = await pool.query(
+    `SELECT * FROM ${table} ${where} ORDER BY updated_at DESC LIMIT :limit OFFSET :offset`,
+    { ...params, limit, offset },
+  )
+  const result = {
+    data: rows,
+    pagination: { page, limit, total: Number(countRows[0].total), pages: Math.ceil(countRows[0].total / limit) },
+  }
+  await setCache(cacheKey, result, 60)
+  return result
+}
+
+router.get('/projects', async (req, res, next) => {
+  try {
+    const result = await listWithCount(
+      'projects',
+      'WHERE status = :status',
+      { status: 'published' },
+      req.query,
+      `public:projects:${JSON.stringify(req.query)}`,
+    )
+
+    for (const project of result.data) {
+      const [tags] = await pool.query(
+        `SELECT t.id, t.name, t.slug
+         FROM tags t JOIN project_tags pt ON pt.tag_id = t.id
+         WHERE pt.project_id = :id`,
+        { id: project.id },
+      )
+      project.tags = tags
+    }
+    res.json(result)
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/projects/:slug', async (req, res, next) => {
+  try {
+    const [rows] = await pool.query(
+      `SELECT p.*, c.name AS category_name, c.slug AS category_slug
+       FROM projects p LEFT JOIN categories c ON c.id = p.category_id
+       WHERE p.slug = :slug AND p.status = 'published' LIMIT 1`,
+      { slug: req.params.slug },
+    )
+    if (!rows.length) return res.status(404).json({ error: 'Projeto não encontrado.' })
+
+    const [tags] = await pool.query(
+      `SELECT t.id, t.name, t.slug
+       FROM tags t JOIN project_tags pt ON pt.tag_id = t.id
+       WHERE pt.project_id = :id`,
+      { id: rows[0].id },
+    )
+    rows[0].tags = tags
+    return res.json(rows[0])
+  } catch (error) {
+    return next(error)
+  }
+})
+
+router.get('/articles', async (req, res, next) => {
+  try {
+    const result = await listWithCount(
+      'articles',
+      "WHERE status = 'published'",
+      {},
+      req.query,
+      `public:articles:${JSON.stringify(req.query)}`,
+    )
+    res.json(result)
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/articles/:slug', async (req, res, next) => {
+  try {
+    const [rows] = await pool.query(
+      `SELECT a.*, c.name AS category_name, c.slug AS category_slug
+       FROM articles a LEFT JOIN categories c ON c.id = a.category_id
+       WHERE a.slug = :slug AND a.status = 'published' LIMIT 1`,
+      { slug: req.params.slug },
+    )
+    if (!rows.length) return res.status(404).json({ error: 'Artigo não encontrado.' })
+    const [tags] = await pool.query(
+      `SELECT t.id, t.name, t.slug
+       FROM tags t JOIN article_tags at ON at.tag_id = t.id
+       WHERE at.article_id = :id`,
+      { id: rows[0].id },
+    )
+    rows[0].tags = tags
+    res.json(rows[0])
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/experiences', async (req, res, next) => {
+  try {
+    const cached = await getCache('public:experiences')
+    if (cached) return res.json(cached)
+    const [rows] = await pool.query(
+      'SELECT * FROM experiences ORDER BY sort_order ASC, start_date DESC',
+    )
+    await setCache('public:experiences', rows, 300)
+    res.json(rows)
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/skills', async (req, res, next) => {
+  try {
+    const cached = await getCache('public:skills')
+    if (cached) return res.json(cached)
+    const [rows] = await pool.query(
+      'SELECT * FROM skills ORDER BY category ASC, sort_order ASC, name ASC',
+    )
+    await setCache('public:skills', rows, 300)
+    res.json(rows)
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/categories', async (req, res, next) => {
+  try {
+    const [rows] = await pool.query('SELECT * FROM categories ORDER BY name ASC')
+    res.json(rows)
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/tags', async (req, res, next) => {
+  try {
+    const [rows] = await pool.query('SELECT * FROM tags ORDER BY name ASC')
+    res.json(rows)
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/pages/:slug/views', async (req, res, next) => {
+  try {
+    const pageType = String(req.body.pageType || 'page').slice(0, 40)
+    const ip = req.headers['x-forwarded-for']?.split(',')[0]?.trim()
+      || req.socket.remoteAddress
+      || 'unknown'
+    const visitorHash = crypto
+      .createHash('sha256')
+      .update(`${config.viewHashSalt}:${ip}:${req.get('user-agent') || 'unknown'}`)
+      .digest('hex')
+
+    const [result] = await pool.query(
+      `INSERT IGNORE INTO unique_page_views (page_type, page_slug, visitor_hash)
+       VALUES (:pageType, :slug, :visitorHash)`,
+      { pageType, slug: req.params.slug.slice(0, 190), visitorHash },
+    )
+    const [rows] = await pool.query(
+      `SELECT COUNT(*) AS views
+       FROM unique_page_views
+       WHERE page_type = :pageType AND page_slug = :slug`,
+      { pageType, slug: req.params.slug.slice(0, 190) },
+    )
+    res.json({ uniqueViews: Number(rows[0].views), recorded: result.affectedRows === 1 })
+  } catch (error) {
+    next(error)
+  }
+})
+
+export default router
