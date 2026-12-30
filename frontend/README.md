@@ -18,6 +18,10 @@ npm run lint
 npm run build
 ```
 
+As builds de produção usam `https://arturback.viroslabs.com/api/v1` por padrão.
+Se o deployment definir `VITE_API_URL`, use a URL do backend acima ou outro
+endpoint público; endereços de loopback são ignorados na build de produção.
+
 ## Personalizar
 
 - Atualiza nome, descrição e ligações sociais em `src/components/Hero.jsx`.

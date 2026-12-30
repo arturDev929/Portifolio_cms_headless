@@ -11,9 +11,16 @@ import publicRoutes from './routes/public.js'
 import adminRoutes from './routes/admin.js'
 
 const app = express()
+const allowedFrontendOrigins = new Set([
+  config.frontendUrl,
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'https://portifolio-cms-headless.vercel.app',
+  'https://arturpaulo.viroslabs.com',
+])
 
 function isAllowedFrontendOrigin(origin) {
-  if (!origin || origin === config.frontendUrl) return true
+  if (!origin || allowedFrontendOrigins.has(origin)) return true
 
   try {
     const configured = new URL(config.frontendUrl)
