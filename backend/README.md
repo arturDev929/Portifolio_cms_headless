@@ -47,6 +47,15 @@ pasta `arturportifolio/`.
 - `POST /api/v1/pages/:slug/views`
 - `GET /api/v1/health`
 - `GET /api/v1/uploads/:filename`
+- `GET /api/v1/sitemap.xml`
+- `GET /api/v1/robots.txt`
+
+## SEO
+
+O backend expõe `GET /api/v1/sitemap.xml` e `GET /api/v1/robots.txt`, gerados a
+partir dos projetos e artigos publicados. O script `npm --prefix backend run
+seo` regenera os ficheiros estáticos `frontend/public/sitemap.xml` e
+`frontend/public/robots.txt`.
 
 ## Informações do site
 

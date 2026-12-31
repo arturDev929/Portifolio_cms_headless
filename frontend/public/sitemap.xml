@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://arturpaulo.viroslabs.com/</loc>
+  </url>
+  <url>
+    <loc>https://arturpaulo.viroslabs.com/projects/university</loc>
+    <lastmod>2026-12-30T02:21:05.000Z</lastmod>
+  </url>
+  <url>
+    <loc>https://arturpaulo.viroslabs.com/projects/Artur</loc>
+    <lastmod>2026-12-30T18:30:15.000Z</lastmod>
+  </url>
+  <url>
+    <loc>https://arturpaulo.viroslabs.com/projects/attendance</loc>
+    <lastmod>2026-12-30T01:56:56.000Z</lastmod>
+  </url>
+  <url>
+    <loc>https://arturpaulo.viroslabs.com/projects/tickets</loc>
+    <lastmod>2026-12-30T01:56:56.000Z</lastmod>
+  </url>
+  <url>
+    <loc>https://arturpaulo.viroslabs.com/articles/arquitetura-limpa-para-apis-node-js</loc>
+    <lastmod>2026-12-30T02:21:18.000Z</lastmod>
+  </url>
+</urlset>

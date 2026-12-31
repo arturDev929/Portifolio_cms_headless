@@ -6,6 +6,7 @@ import { getCache, setCache } from '../cache.js'
 import { parsePagination } from '../utils.js'
 import { getStoredUpload, getUploadProxyPath } from '../object-storage.js'
 import { getSiteSettings } from '../settings-store.js'
+import { getSitemapXml, getRobotsTxt } from '../seo.js'
 
 const router = Router()
 
@@ -225,6 +226,26 @@ router.post('/pages/:slug/views', async (req, res, next) => {
       { pageType, slug: req.params.slug.slice(0, 190) },
     )
     res.json({ uniqueViews: Number(rows[0].views), recorded: result.affectedRows === 1 })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/sitemap.xml', async (_req, res, next) => {
+  try {
+    const xml = await getSitemapXml()
+    res.set('Content-Type', 'application/xml; charset=utf-8')
+    res.send(xml)
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/robots.txt', async (_req, res, next) => {
+  try {
+    const txt = await getRobotsTxt()
+    res.set('Content-Type', 'text/plain; charset=utf-8')
+    res.send(txt)
   } catch (error) {
     next(error)
   }

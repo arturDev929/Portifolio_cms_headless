@@ -8,6 +8,7 @@
     "start": "node src/server.js",
     "migrate": "node src/migrate.js",
     "seed": "node src/seed.js",
+    "seo": "node scripts/generate-seo.js",
     "admin:reset-password": "node src/reset-admin-password.js",
     "test": "node --test"
   },
