@@ -2,9 +2,15 @@ import { pool } from './db.js'
 import { ensureAdmin } from './auth.js'
 import { renderMarkdown } from './markdown.js'
 import { slugify } from './utils.js'
+import { DEFAULT_SETTINGS } from './settings-store.js'
 
 async function seed() {
   await ensureAdmin()
+
+  await pool.query(
+    `INSERT IGNORE INTO site_settings (id, data) VALUES (1, :data)`,
+    { data: JSON.stringify(DEFAULT_SETTINGS) },
+  )
 
   await pool.query(
     `INSERT IGNORE INTO categories (name, slug)

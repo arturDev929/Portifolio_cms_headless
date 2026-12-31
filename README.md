@@ -8,8 +8,16 @@ experiências e outros conteúdos sem editar o código do frontend.
 
 - Portfólio responsivo com projetos, artigos, competências e experiências.
 - Painel administrativo em `/admin`, protegido por autenticação.
+- **Editor de informações do site no admin:** nome, marca, cargo, textos do Hero
+  e do “Sobre” (PT/EN), contactos, redes sociais, rodapé e SEO, sem tocar em código.
+- Skeleton loaders, barra de progresso de scroll, botão “voltar ao topo”,
+  scrollspy no menu e animações de entrada ao fazer scroll.
 - Upload de imagens de capa JPG, PNG, GIF e WebP (até 5 MB), além de URLs.
 - API REST com endpoints públicos e endpoints administrativos.
+
+> A funcionalidade de informações do site usa a migration
+> `backend/src/migrations/002_site_settings.sql`. Em bases já existentes,
+> execute `npm --prefix backend run migrate` (ou aplique o ficheiro `002`).
 
 ## Estrutura do repositório
 

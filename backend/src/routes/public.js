@@ -5,8 +5,22 @@ import { config } from '../config.js'
 import { getCache, setCache } from '../cache.js'
 import { parsePagination } from '../utils.js'
 import { getStoredUpload, getUploadProxyPath } from '../object-storage.js'
+import { getSiteSettings } from '../settings-store.js'
 
 const router = Router()
+
+router.get('/settings', async (_req, res, next) => {
+  try {
+    const cacheKey = 'public:settings:current'
+    const cached = await getCache(cacheKey)
+    if (cached) return res.json(cached)
+    const settings = await getSiteSettings()
+    await setCache(cacheKey, settings, 300)
+    return res.json(settings)
+  } catch (error) {
+    return next(error)
+  }
+})
 
 router.get('/uploads/:folder/:filename', async (req, res, next) => {
   const { folder, filename } = req.params

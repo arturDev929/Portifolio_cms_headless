@@ -1,13 +1,23 @@
 import { useCallback, useState } from 'react'
 import { ArrowRight, BriefcaseBusiness, Camera, CodeXml, Mail, MapPin, Phone } from 'lucide-react'
-import { socialLinks } from '../socialLinks.js'
+import { socialLinks as defaultSocials } from '../socialLinks.js'
+import { useSiteSettings } from '../settings/useSiteSettings.js'
 import Toast from './Toast.jsx'
-
-const emailAddress = 'arturpaulo929@gmail.com'
 
 function Contact({ language, t }) {
   const [toast, setToast] = useState(null)
+  const { settings } = useSiteSettings()
   const dismissToast = useCallback(() => setToast(null), [])
+
+  const emailAddress = settings.contact.email || 'arturpaulo929@gmail.com'
+  const phoneHref = settings.contact.phone || ''
+  const phoneLabel = settings.contact.phoneDisplay || settings.contact.phone || ''
+  const location = settings.contact.location || ''
+  const socials = [
+    { href: settings.social.github || defaultSocials.github, label: 'GitHub', Icon: CodeXml },
+    { href: settings.social.instagram || defaultSocials.instagram, label: 'Instagram', Icon: Camera },
+    { href: settings.social.linkedin || defaultSocials.linkedin, label: 'LinkedIn', Icon: BriefcaseBusiness },
+  ]
 
   function handleSubmit(event) {
     event.preventDefault()
@@ -45,14 +55,18 @@ function Contact({ language, t }) {
           <a className="contact-email" href={`mailto:${emailAddress}`}>
             <Mail size={18} /> {emailAddress} <ArrowRight size={16} />
           </a>
-          <a className="contact-detail" href="tel:+244929277043">
-            <Phone size={16} /> +244 929 277 043
-          </a>
-          <p className="contact-location"><MapPin size={15} /> Sequele, Icolo e Bengo · Angola</p>
+          {phoneHref && (
+            <a className="contact-detail" href={`tel:${phoneHref.replace(/\s+/g, '')}`}>
+              <Phone size={16} /> {phoneLabel}
+            </a>
+          )}
+          {location && (
+            <p className="contact-location"><MapPin size={15} /> {location}</p>
+          )}
           <div className="contact-socials">
-            <a href={socialLinks.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub"><CodeXml size={18} /></a>
-            <a href={socialLinks.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram"><Camera size={18} /></a>
-            <a href={socialLinks.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><BriefcaseBusiness size={18} /></a>
+            {socials.map(({ href, label, Icon }) => (
+              <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label}><Icon size={18} /></a>
+            ))}
           </div>
         </div>
         <form className="contact-form" onSubmit={handleSubmit} noValidate>

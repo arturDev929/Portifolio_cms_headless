@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ArrowLeft, BookOpen, BriefcaseBusiness, Check, ChevronRight, CircleUserRound,
-  FileText, FolderKanban, LayoutDashboard, LockKeyhole, LogOut, Plus, RefreshCw, Upload,
-  Search, Settings, ShieldCheck, Tag, Trash2, X,
+  Eye, EyeOff, FileText, FolderKanban, Globe, LayoutDashboard, LockKeyhole, LogOut,
+  Plus, RefreshCw, Upload, Search, Settings, ShieldCheck, Tag, Trash2, X,
 } from 'lucide-react'
 import { API_URL } from '../services/api.js'
+import { adminRequest, readStoredToken, storeToken, clearStoredToken } from '../services/adminApi.js'
+import { useSiteSettings } from '../settings/useSiteSettings.js'
 import Toast from './Toast.jsx'
+import SiteSettingsPanel from './SiteSettingsPanel.jsx'
+import { AdminTableSkeletonRows } from './Skeletons.jsx'
 
 const collections = [
   { id: 'projects', label: 'Projetos', icon: FolderKanban },
@@ -14,6 +18,13 @@ const collections = [
   { id: 'tags', label: 'Tags', icon: Tag },
   { id: 'experiences', label: 'Experiências', icon: BriefcaseBusiness },
   { id: 'skills', label: 'Competências', icon: ShieldCheck },
+]
+
+const mobileNavOptions = [
+  { id: 'overview', label: 'Visão geral' },
+  ...collections.map(({ id, label }) => ({ id, label })),
+  { id: 'settings', label: 'Informações do site' },
+  { id: 'account', label: 'Alterar senha' },
 ]
 
 const templates = {
@@ -93,38 +104,13 @@ const fields = {
 const labels = Object.fromEntries(collections.map(({ id, label }) => [id, label]))
 const statusLabels = { draft: 'Rascunho', published: 'Publicado', archived: 'Arquivado' }
 
-async function adminRequest(token, path, options = {}) {
-  const response = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-      ...options.headers,
-    },
-  })
-
-  if (response.status === 204) return null
-  const body = await response.json().catch(() => ({}))
-  if (!response.ok) {
-    const error = new Error(body.error || `Pedido falhou (${response.status}).`)
-    error.status = response.status
-    throw error
-  }
-  return body
-}
-
-function readStoredToken() {
-  try {
-    return localStorage.getItem('portfolio-cms-token') || ''
-  } catch {
-    return ''
-  }
-}
-
 function AdminPanel({ onBack }) {
+  const { settings: publicSettings, refresh: refreshPublicSettings } = useSiteSettings()
+  const adminBrandName = (publicSettings.profile.brandName || 'artur').toLowerCase()
   const [token, setToken] = useState(readStoredToken)
   const [login, setLogin] = useState({ email: '', password: '' })
   const [loginError, setLoginError] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [activeTab, setActiveTab] = useState('overview')
   const [items, setItems] = useState([])
   const [categories, setCategories] = useState([])
@@ -189,7 +175,7 @@ function AdminPanel({ onBack }) {
       } catch (error) {
         if (cancelled) return
         if (error.status === 401) {
-          localStorage.removeItem('portfolio-cms-token')
+          clearStoredToken()
           setToken('')
           setLoginError('A sessão expirou. Inicie sessão novamente.')
         } else {
@@ -214,13 +200,13 @@ function AdminPanel({ onBack }) {
     ))
   }, [items, query])
 
-  function logout() {
-    localStorage.removeItem('portfolio-cms-token')
+  const logout = useCallback(() => {
+    clearStoredToken()
     setToken('')
     setActiveTab('overview')
     setItems([])
     setToast(null)
-  }
+  }, [])
 
   function chooseTab(tab) {
     setActiveTab(tab)
@@ -243,7 +229,7 @@ function AdminPanel({ onBack }) {
       })
       const body = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(body.error || 'Não foi possível iniciar sessão.')
-      localStorage.setItem('portfolio-cms-token', body.token)
+      storeToken(body.token)
       setToken(body.token)
       setLogin({ email: '', password: '' })
     } catch (error) {
@@ -513,10 +499,13 @@ function AdminPanel({ onBack }) {
   if (!token) {
     return (
       <div className="cms-page cms-login-page">
+        <span className="cms-login-orb cms-login-orb-1" aria-hidden="true" />
+        <span className="cms-login-orb cms-login-orb-2" aria-hidden="true" />
+        <span className="cms-login-grid" aria-hidden="true" />
         <header className="cms-public-header">
           <a className="cms-brand" href="/" onClick={(event) => { event.preventDefault(); onBack() }}>
-            <span className="cms-brand-mark">a.</span>
-            <span>artur<span>.</span></span>
+            <span className="cms-brand-mark">{adminBrandName.slice(0, 1)}.</span>
+            <span>{adminBrandName}<span>.</span></span>
           </a>
           <button type="button" className="cms-back-link" onClick={onBack}><ArrowLeft size={16} /> Voltar ao portfólio</button>
         </header>
@@ -547,19 +536,30 @@ function AdminPanel({ onBack }) {
                 required
               />
             </label>
-            <label className="cms-field">
+            <div className="cms-field">
               <span>Senha</span>
-              <input
-                type="password"
-                autoComplete="current-password"
-                value={login.password}
-                onChange={(event) => setLogin({ ...login, password: event.target.value })}
-                placeholder="A tua senha"
-                required
-              />
-            </label>
+              <div className="cms-password-wrap">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  value={login.password}
+                  onChange={(event) => setLogin({ ...login, password: event.target.value })}
+                  placeholder="A tua senha"
+                  required
+                />
+                <button
+                  type="button"
+                  className="cms-password-toggle"
+                  aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword((current) => !current)}
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </div>
             {loginError && <p className="cms-alert cms-alert-error" role="alert">{loginError}</p>}
-            <button type="submit" className="cms-primary-button">Entrar no painel <ChevronRight size={17} /></button>
+            <button type="submit" className="cms-primary-button cms-login-submit">Entrar no painel <ChevronRight size={17} /></button>
             <p className="cms-secure-note"><LockKeyhole size={13} /> Ligação protegida por autenticação</p>
           </form>
         </main>
@@ -571,14 +571,15 @@ function AdminPanel({ onBack }) {
   const currentCollection = collections.find(({ id }) => id === activeTab)
   const pageTitle = activeTab === 'overview' ? 'Visão geral'
     : activeTab === 'account' ? 'A minha conta'
-      : currentCollection?.label || 'Painel administrativo'
+      : activeTab === 'settings' ? 'Informações do site'
+        : currentCollection?.label || 'Painel administrativo'
 
   return (
     <div className="cms-page">
       <aside className="cms-sidebar">
         <a className="cms-brand" href="/" onClick={(event) => { event.preventDefault(); onBack() }}>
-          <span className="cms-brand-mark">a.</span>
-          <span>artur<span>.</span></span>
+          <span className="cms-brand-mark">{adminBrandName.slice(0, 1)}.</span>
+          <span>{adminBrandName}<span>.</span></span>
         </a>
         <div className="cms-sidebar-caption">ESPAÇO DE TRABALHO</div>
         <nav className="cms-navigation" aria-label="Navegação do painel">
@@ -592,6 +593,10 @@ function AdminPanel({ onBack }) {
               {counts[id] > 0 && <span className="cms-nav-count">{counts[id]}</span>}
             </button>
           ))}
+          <div className="cms-nav-caption">SITE</div>
+          <button type="button" className={activeTab === 'settings' ? 'is-active' : ''} onClick={() => chooseTab('settings')}>
+            <Globe size={17} /> Informações do site
+          </button>
         </nav>
         <div className="cms-sidebar-bottom">
           <button type="button" className={activeTab === 'account' ? 'is-active' : ''} onClick={() => chooseTab('account')}>
@@ -617,7 +622,7 @@ function AdminPanel({ onBack }) {
             <button type="button" className="cms-icon-button" aria-label="Recarregar dados" onClick={() => setReloadKey((current) => current + 1)}>
               <RefreshCw size={17} />
             </button>
-            {activeTab !== 'overview' && activeTab !== 'account' && (
+            {activeTab !== 'overview' && activeTab !== 'account' && activeTab !== 'settings' && (
               <button type="button" className="cms-primary-button cms-create-button" onClick={startCreate}>
                 <Plus size={17} /> Novo {activeTab === 'projects' ? 'projeto' : activeTab === 'articles' ? 'artigo' : 'registo'}
               </button>
@@ -625,14 +630,35 @@ function AdminPanel({ onBack }) {
           </div>
         </header>
 
-        <div className="cms-content">
+        <div className="cms-mobile-nav">
+          <label className="sr-only" htmlFor="cms-mobile-select">Área do painel</label>
+          <select
+            id="cms-mobile-select"
+            value={activeTab}
+            onChange={(event) => chooseTab(event.target.value)}
+          >
+            {mobileNavOptions.map((option) => (
+              <option key={option.id} value={option.id}>{option.label}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="cms-content" key={activeTab}>
           {activeTab === 'overview' ? (
             <section className="cms-overview">
               <div className="cms-welcome-card">
                 <div>
                   <p className="cms-eyebrow">BEM-VINDO AO TEU CMS</p>
-                  <h2>Olá, Artur <span>👋</span></h2>
+                  <h2>Olá, {publicSettings.profile.fullName.split(' ')[0] || 'Artur'} <span>👋</span></h2>
                   <p>Gere o teu conteúdo num só lugar. As alterações publicadas aparecem no portfólio.</p>
+                  <div className="cms-welcome-actions">
+                    <button type="button" className="cms-primary-button" onClick={() => chooseTab('settings')}>
+                      <Globe size={15} /> Editar informações do site
+                    </button>
+                    <button type="button" className="cms-secondary-button" onClick={onBack}>
+                      <ArrowLeft size={15} /> Ver portfólio
+                    </button>
+                  </div>
                 </div>
                 <div className="cms-welcome-art"><LayoutDashboard size={58} strokeWidth={1.2} /></div>
               </div>
@@ -654,6 +680,13 @@ function AdminPanel({ onBack }) {
                 <button type="button" className="cms-secondary-button" onClick={() => chooseTab('projects')}>Gerir projetos <ChevronRight size={15} /></button>
               </div>
             </section>
+          ) : activeTab === 'settings' ? (
+            <SiteSettingsPanel
+              token={token}
+              notify={notify}
+              onSaved={refreshPublicSettings}
+              onUnauthorized={logout}
+            />
           ) : activeTab === 'account' ? (
             <section className="cms-account-section">
               <div className="cms-section-intro">
@@ -706,7 +739,8 @@ function AdminPanel({ onBack }) {
                   <table className="cms-table">
                     <thead><tr><th>Nome</th><th>Estado / categoria</th><th>Atualizado</th><th><span className="sr-only">Ações</span></th></tr></thead>
                     <tbody>
-                      {filteredItems.map((item) => (
+                      {loading && <AdminTableSkeletonRows rows={6} />}
+                      {!loading && filteredItems.map((item) => (
                         <tr key={item.id}>
                           <td>{renderTableValue(item)}</td>
                           <td>

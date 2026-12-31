@@ -1,6 +1,8 @@
 # Portfolio CMS API
 
-API Express/MySQL para gerir projetos, artigos, categorias, tags, experiências e competências.
+API Express/MySQL para gerir projetos, artigos, categorias, tags, experiências,
+competências e as informações globais do site (textos do Hero, Sobre, contactos,
+redes sociais, rodapé e SEO).
 
 ## Desenvolvimento
 
@@ -41,9 +43,23 @@ pasta `arturportifolio/`.
 - `GET /api/v1/skills`
 - `GET /api/v1/categories`
 - `GET /api/v1/tags`
+- `GET /api/v1/settings` — informações globais do site (com valores por defeito mesmo antes da primeira gravação)
 - `POST /api/v1/pages/:slug/views`
 - `GET /api/v1/health`
 - `GET /api/v1/uploads/:filename`
+
+## Informações do site
+
+O painel em `/admin` → **Informações do site** guarda um único documento JSON na
+tabela `site_settings` (migration `002_site_settings.sql`). Os campos de texto
+bilingues usam o formato `{ "pt": "...", "en": "..." }`; o backend aplica uma
+lista branca de campos e faz merge com os valores por defeito em
+`src/settings-store.js`. Depois de gravar, a cache pública de `settings` é
+invalidada de imediato.
+
+Se a migration `002` ainda não tiver sido aplicada, a leitura pública e a do
+admin devolvem os valores por defeito, mas a gravação responde `503` com a
+indicação para executar `npm run migrate`.
 
 ## Administração
 
@@ -56,5 +72,6 @@ Autentique em `POST /api/v1/auth/login` com email e password configurados em
 - `GET/POST/PUT/DELETE /api/v1/admin/tags/:id`
 - `GET/POST/PUT/DELETE /api/v1/admin/experiences/:id`
 - `GET/POST/PUT/DELETE /api/v1/admin/skills/:id`
+- `GET/PUT /api/v1/admin/settings` — obtém ou atualiza as informações globais do site
 
 A versão administrativa usa offsets com `page` e `limit`.

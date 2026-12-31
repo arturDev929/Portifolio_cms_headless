@@ -11,9 +11,34 @@ import { renderMarkdown } from '../markdown.js'
 import { slugify, parsePagination } from '../utils.js'
 import { getImageExtension, isValidImageBuffer } from '../image-upload.js'
 import { storeUpload } from '../object-storage.js'
+import { getSiteSettings, saveSiteSettings } from '../settings-store.js'
 
 const router = Router()
 router.use(requireAuth)
+
+router.get('/settings', async (_req, res, next) => {
+  try {
+    const settings = await getSiteSettings()
+    return res.json(settings)
+  } catch (error) {
+    return next(error)
+  }
+})
+
+router.put('/settings', async (req, res, next) => {
+  try {
+    const settings = await saveSiteSettings(req.body)
+    await deleteCache('public:settings')
+    return res.json({ settings, updated: true })
+  } catch (error) {
+    if (error?.code === 'ER_NO_SUCH_TABLE') {
+      return res.status(503).json({
+        error: 'A tabela de definições ainda não existe. Executa "npm run migrate" no backend e tenta novamente.',
+      })
+    }
+    return next(error)
+  }
+})
 
 function text(value, maxLength = 500) {
   return value == null ? '' : String(value).slice(0, maxLength)

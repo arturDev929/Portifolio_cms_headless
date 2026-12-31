@@ -30,7 +30,7 @@ function ProjectVisual({ type, title, category, coverImage, index }) {
   )
 }
 
-function ProjectCard({ project, language, t, index }) {
+function ProjectCard({ project, language, t, index, style }) {
   const title = language === 'en' ? (project.titleEn || project.title) : project.title
   const description = language === 'en'
     ? (project.descriptionEn || project.description)
@@ -60,7 +60,7 @@ function ProjectCard({ project, language, t, index }) {
         : 'university'
   )
   return (
-    <article className="project-card">
+    <article className="project-card" style={style}>
       <ProjectVisual
         type={visual}
         title={title}

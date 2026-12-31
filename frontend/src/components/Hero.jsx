@@ -1,25 +1,50 @@
 import { ArrowRight, BriefcaseBusiness, Camera, CodeXml, GraduationCap, Mail, MapPin } from 'lucide-react'
-import { socialLinks as profiles } from '../socialLinks.js'
+import { socialLinks as defaultSocials } from '../socialLinks.js'
+import { useSiteSettings } from '../settings/useSiteSettings.js'
+import { localized } from '../settings/settingsUtils.js'
 
-const socialLinks = [
-  { href: profiles.github, label: 'GitHub', icon: CodeXml },
-  { href: profiles.instagram, label: 'Instagram', icon: Camera },
-  { href: profiles.linkedin, label: 'LinkedIn', icon: BriefcaseBusiness },
-  { href: 'mailto:arturpaulo929@gmail.com', label: 'Email', icon: Mail },
-]
+function Hero({ t, experience, experiencePeriod, experienceLoading, experienceError, language }) {
+  const { settings } = useSiteSettings()
 
-function Hero({ t, experience, experiencePeriod, experienceLoading, experienceError }) {
+  const fullName = settings.profile.fullName
+  const nameLine1 = settings.hero.nameLine1 || fullName
+  const nameLine2 = settings.hero.nameLine2
+  const role = localized(settings.profile.role, language) || t.role
+  const field = localized(settings.profile.field, language) || t.field
+  const availability = localized(settings.profile.availability, language) || t.available
+  const description = localized(settings.hero.description, language) || t.description
+  const focus = settings.hero.focus || 'Node.js · Express · MySQL'
+  const location = settings.profile.location || t.profileLocation
+  const email = settings.contact.email || 'arturpaulo929@gmail.com'
+
+  const focusChips = focus
+    .split('·')
+    .map((chip) => chip.trim())
+    .filter(Boolean)
+    .slice(0, 4)
+
+  const socialLinks = [
+    { href: settings.social.github || defaultSocials.github, label: 'GitHub', icon: CodeXml },
+    { href: settings.social.instagram || defaultSocials.instagram, label: 'Instagram', icon: Camera },
+    { href: settings.social.linkedin || defaultSocials.linkedin, label: 'LinkedIn', icon: BriefcaseBusiness },
+    { href: `mailto:${email}`, label: 'Email', icon: Mail },
+  ]
+
   return (
     <section className="hero-section container" id="inicio">
       <div className="hero-copy">
-        <p className="eyebrow"><span className="eyebrow-dot" /> {t.available}</p>
+        <p className="eyebrow"><span className="eyebrow-dot" /> {availability}</p>
         <h1 className="hero-title">
-          <span className="hero-greeting">{t.heroGreeting}</span>
-          <span className="hero-name">Artur Macumba<br />Paulo<span className="text-accent">.</span></span>
+          <span className="hero-greeting">{localized(settings.hero.greeting, language) || t.heroGreeting}</span>
+          <span className="hero-name">
+            {nameLine1}
+            {nameLine2 && <><br />{nameLine2}</>}
+            <span className="text-accent">.</span>
+          </span>
         </h1>
-        <p className="hero-role">{t.role} <span>·</span> {t.field}</p>
+        <p className="hero-role">{role} <span>·</span> {field}</p>
         <p className="hero-description">
-          {t.description}
+          {description}
         </p>
         <div className="hero-actions">
           <a className="button button-primary" href="#projetos">
@@ -47,6 +72,14 @@ function Hero({ t, experience, experiencePeriod, experienceLoading, experienceEr
       </div>
 
       <aside className="hero-profile" aria-labelledby="profile-card-title">
+        <div className="hero-floating" aria-hidden="true">
+          {focusChips.map((chip, index) => (
+            <span key={chip} className={`hero-chip hero-chip-${index + 1}`}>
+              <span className="hero-chip-dot" />
+              {chip}
+            </span>
+          ))}
+        </div>
         <div className="profile-sheet">
           <div className="profile-window-bar" aria-hidden="true">
             <span className="profile-window-dots"><i /><i /><i /></span>
@@ -54,16 +87,16 @@ function Hero({ t, experience, experiencePeriod, experienceLoading, experienceEr
             <span className="profile-window-language">TS</span>
           </div>
           <div className="profile-sheet-heading">
-            <span className="profile-monogram" aria-hidden="true">AP</span>
+            <span className="profile-monogram" aria-hidden="true">{settings.profile.monogram || 'AP'}</span>
             <div>
-              <h2 id="profile-card-title">Artur Macumba Paulo</h2>
-              <p>{t.role}</p>
+              <h2 id="profile-card-title">{fullName}</h2>
+              <p>{role}</p>
             </div>
           </div>
           <dl className="profile-details">
             <div>
               <dt><GraduationCap size={15} /> {t.profileEducation}</dt>
-              <dd>{t.field}</dd>
+              <dd>{field}</dd>
             </div>
             <div>
               <dt>{t.profileExperience}</dt>
@@ -82,10 +115,10 @@ function Hero({ t, experience, experiencePeriod, experienceLoading, experienceEr
             </div>
             <div>
               <dt>{t.profileFocus}</dt>
-              <dd>Node.js · Express · MySQL</dd>
+              <dd>{focus}</dd>
             </div>
           </dl>
-          <p className="profile-location"><MapPin size={15} /> {t.profileLocation}</p>
+          <p className="profile-location"><MapPin size={15} /> {location}</p>
         </div>
       </aside>
     </section>

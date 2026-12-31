@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowDownRight, CalendarDays, ChevronDown, FileText } from 'lucide-react'
 import { apiGet } from '../services/api.js'
+import { ArticleCardSkeleton } from './Skeletons.jsx'
 
 function markdownAsText(markdown) {
   return String(markdown || '')
@@ -53,7 +54,11 @@ function Articles({ language, t }) {
         {error ? (
           <p className="articles-feedback" role="status">{t.articlesError}</p>
         ) : loading ? (
-          <p className="articles-feedback" role="status">{language === 'pt' ? 'A carregar artigos…' : 'Loading articles…'}</p>
+          <div className="articles-grid" aria-busy="true">
+            {Array.from({ length: 3 }, (_, index) => (
+              <ArticleCardSkeleton key={`article-skeleton-${index}`} />
+            ))}
+          </div>
         ) : articles.length === 0 ? (
           <div className="articles-empty">
             <span><FileText size={22} /></span>
@@ -61,7 +66,7 @@ function Articles({ language, t }) {
           </div>
         ) : (
           <div className="articles-grid">
-            {articles.map((article) => {
+            {articles.map((article, index) => {
               const content = markdownAsText(article.markdown_content)
               const summary = article.excerpt || content.slice(0, 220)
               const date = article.published_at
@@ -73,7 +78,11 @@ function Articles({ language, t }) {
                 : null
 
               return (
-                <article className="article-card" key={article.id}>
+                <article
+                  className="article-card"
+                  key={article.id}
+                  style={{ animationDelay: `${Math.min(index, 8) * 80 + 80}ms` }}
+                >
                   <div className="article-card-top">
                     <span className="article-icon"><FileText size={18} /></span>
                     {date && <span className="article-date"><CalendarDays size={13} /> {date}</span>}
@@ -87,8 +96,8 @@ function Articles({ language, t }) {
                         <ChevronDown size={15} />
                       </summary>
                       <div className="article-content">
-                        {content.split(/\n{2,}/).map((paragraph, index) => (
-                          <p key={`${article.id}-${index}`}>{paragraph}</p>
+                        {content.split(/\n{2,}/).map((paragraph, paragraphIndex) => (
+                          <p key={`${article.id}-${paragraphIndex}`}>{paragraph}</p>
                         ))}
                       </div>
                     </details>
